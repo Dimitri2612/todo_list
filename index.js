@@ -33,6 +33,19 @@ function checkInsertion(res, title, status, description) {
     }
 }
 
+function checkUpdate(res, updateIdNumber, status) {
+    if (!updateIdNumber || typeof updateIdNumber !== "number" || updateIdNumber < 1) {
+        res.statusCode = 400
+        res.json({ error : "La donnée update n'est pas bien renseignée."})
+        return
+    }
+    if (!status || (status !== "à faire" && status !== "en cours" && status !== "terminée")) {
+        res.statusCode = 400
+        res.json({ error : "La donnée status n'est pas bien renseignée."})
+        return
+    }
+}
+
 function checkDeletion(res, deleteIdNumber) {
     if (!deleteIdNumber || typeof deleteIdNumber !== "number" || deleteIdNumber < 1) {
         res.statusCode = 400
@@ -68,6 +81,38 @@ app.post("/tasks/add", async (req, res) => {
     res.json({message: "Tâche ajoutée", addedTask: task})
 })
 
+app.post("/tasks/update", async (req, res) => {
+    const body = req.body
+    const updateIdNumber = body.update
+    const status = body.status
+
+    checkUpdate(res, updateIdNumber, status)
+    if (res.statusCode === 400) return
+
+    const db = getDB()
+    const formerTask = await db.get(
+        `SELECT * FROM tasks WHERE id = ?`,
+        [updateIdNumber]
+    )
+    if (!formerTask) {
+        res.statusCode = 404
+        res.json({ error: "Tâche non trouvée." })
+        return
+    }
+    await db.run(
+        `UPDATE tasks SET status = ? WHERE id = ?`,
+        [status, updateIdNumber]
+    )
+    const newTask = await db.get(
+        `SELECT * FROM tasks WHERE id = ?`,
+        [updateIdNumber]
+    )
+
+    res.statusCode = 201
+    res.json({message: "Tâche modifiée", formerTask: formerTask, newTask: newTask})
+})
+
+
 app.post("/tasks/delete", async (req, res) => {
     const body = req.body
     const deleteIdNumber = body.delete
@@ -89,7 +134,6 @@ app.post("/tasks/delete", async (req, res) => {
         `DELETE FROM tasks WHERE id = ?`,
         [deleteIdNumber]
     )
-
 
     res.statusCode = 200
     res.json({message: "Tãche supprimée", deletedTask: task})
