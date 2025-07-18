@@ -5,7 +5,7 @@ let dbInstance = null
 
 export async function initDB() {
     dbInstance = await open({
-        filename: "../db/database.sqlite",
+        filename: "./db/database.sqlite",
         driver: sqlite3.Database
     })
 

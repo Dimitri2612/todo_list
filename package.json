@@ -1,6 +1,7 @@
 {
   "name": "todo_list",
   "version": "1.0.0",
+  "type": "module",
   "description": "Création d'une todo list dockerisée avec un frontend nextjs, une api avec express et une base de données sqLite.",
   "main": "index.js",
   "scripts": {

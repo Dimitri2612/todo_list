@@ -4,7 +4,7 @@ import express from "express"
 import path from "path"
 import cors from "cors"
 
-import { getDB, initDB } from "./db.js"
+import { getDB, initDB } from "./backend/db.js"
 
 // Initialiser l'application
 const app = express()
@@ -33,11 +33,19 @@ function checkInsertion(res, title, status, description) {
     }
 }
 
+function checkDeletion(res, deleteIdNumber) {
+    if (!deleteIdNumber || typeof deleteIdNumber !== "number" || deleteIdNumber < 1) {
+        res.statusCode = 400
+        res.json({ error : "La donnée delete n'est pas bien renseignée."})
+        return
+    }
+}
+
 app.get("/", (req, res) => {
-    res.sendFile(path.join(process.cwd(), "../public/index.html"))
+    res.sendFile(path.join(process.cwd(), "/public/index.html"))
 })
 
-app.post("/tasks", async (req, res) => {
+app.post("/tasks/add", async (req, res) => {
     const body = req.body
     const title = body.title
     const status = body.status
@@ -48,8 +56,7 @@ app.post("/tasks", async (req, res) => {
 
     const db = getDB()
     await db.run(`
-        INSERT INTO tasks (title, status, description)
-        VALUES (?, ?, ?)`,
+        INSERT INTO tasks (title, status, description) VALUES (?, ?, ?)`,
         [title, status, description]
     );
 
@@ -58,8 +65,36 @@ app.post("/tasks", async (req, res) => {
     )
 
     res.statusCode = 201
-    res.json(task)
+    res.json({message: "Tâche ajoutée", addedTask: task})
 })
+
+app.post("/tasks/delete", async (req, res) => {
+    const body = req.body
+    const deleteIdNumber = body.delete
+
+    checkDeletion(res, deleteIdNumber)
+    if (res.statusCode === 400) return
+
+    const db = getDB()
+    const task = await db.get(
+        `SELECT * FROM tasks WHERE id = ?`,
+        [deleteIdNumber]
+    )
+    if (!task) {
+        res.statusCode = 404
+        res.json({ error: "Tâche non trouvée." })
+        return
+    }
+    await db.run(
+        `DELETE FROM tasks WHERE id = ?`,
+        [deleteIdNumber]
+    )
+
+
+    res.statusCode = 200
+    res.json({message: "Tãche supprimée", deletedTask: task})
+})
+
 
 app.get("/tasks", async (req, res) => {
     const db = getDB()
